@@ -8,6 +8,13 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class AuthRepository(
     private val supabase: SupabaseClient =
@@ -63,6 +70,111 @@ class AuthRepository(
         return profile
     }
 
+    // =====================================
+    // GET ACCESS TOKEN
+    // =====================================
+
+    suspend fun getAccessToken(): String {
+        return supabase.auth.currentAccessTokenOrNull()
+            ?: throw Exception("Access token tidak ditemukan. Silakan login ulang.")
+    }
+
+    // =====================================
+    // CREATE WORK SCHEDULE WEEK
+    // =====================================
+
+    suspend fun createScheduleWeek(
+        weekStart: String
+    ): String {
+
+        val response = supabase.functions.invoke(
+            function = "manage-work-schedule",
+            body = buildJsonObject {
+                put("action", "create_week")
+                put("week_start", weekStart)
+            }
+        )
+
+        return response.bodyAsText()
+    }
+
+    // =====================================
+    // DELETE WORK SCHEDULE WEEK
+    // =====================================
+
+    suspend fun deleteScheduleWeek(
+        weekStart: String
+    ): String {
+
+        val response = supabase.functions.invoke(
+            function = "manage-work-schedule",
+            body = buildJsonObject {
+                put("action", "delete_week")
+                put("week_start", weekStart)
+            }
+        )
+
+        return response.bodyAsText()
+    }
+
+    // =====================================
+    // SAVE WORK SCHEDULE ASSIGNMENTS
+    // =====================================
+
+    suspend fun saveScheduleAssignments(
+        weekStart: String,
+        assignments: JsonArray
+    ): String {
+
+        val response = supabase.functions.invoke(
+            function = "manage-work-schedule",
+            body = buildJsonObject {
+                put("action", "save_assignments")
+                put("week_start", weekStart)
+                put("assignments", assignments)
+            }
+        )
+
+        return response.bodyAsText()
+    }
+
+    suspend fun publishScheduleWeek(
+        weekStart: String
+    ): String {
+
+        val response = supabase.functions.invoke(
+            function = "manage-work-schedule",
+            body = buildJsonObject {
+                put("action", "publish_week")
+                put("week_start", weekStart)
+            }
+        )
+
+        return response.bodyAsText()
+    }
+
+    suspend fun getScheduleWeeks(): String {
+        val response = supabase.functions.invoke(
+            function = "manage-work-schedule",
+            body = buildJsonObject {
+                put("action", "list_weeks")
+            }
+        )
+
+        return response.bodyAsText()
+    }
+
+    suspend fun getScheduleWeek(weekStart: String): String {
+        val response = supabase.functions.invoke(
+            function = "manage-work-schedule",
+            body = buildJsonObject {
+                put("action", "get_week")
+                put("week_start", weekStart)
+            }
+        )
+
+        return response.bodyAsText()
+    }
 
     // =====================================
     // LOGOUT

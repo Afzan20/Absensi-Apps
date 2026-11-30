@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation("io.github.jan-tennert.supabase:functions-kt")
     // CameraX
     implementation(libs.androidx.camera.core)
@@ -66,11 +67,14 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
 
-// Google ML Kit Face Detection
+    // Google ML Kit Face Detection
     implementation(libs.mlkit.face.detection)
 
     // Google LiteRT - TensorFlow Lite Interpreter API
     implementation("com.google.ai.edge.litert:litert:1.4.2")
+
+    // Google Play Services Location
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     // Supabase BOM
     implementation(

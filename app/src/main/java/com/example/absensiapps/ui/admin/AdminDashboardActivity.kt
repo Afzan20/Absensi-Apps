@@ -1,5 +1,6 @@
 package com.example.absensiapps.ui.admin
 
+import android.util.Log
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -11,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.absensiapps.MainActivity
 import com.example.absensiapps.data.repository.AuthRepository
 import com.example.absensiapps.databinding.ActivityAdminDashboardBinding
+import com.example.absensiapps.ui.admin.WorkScheduleManagementActivity
 import com.example.absensiapps.utils.applySystemBarInsets
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -35,8 +37,11 @@ class AdminDashboardActivity : AppCompatActivity() {
 
         setupDashboard()
         setupMenu()
+//        setupTestSchedule()
+//        setupPublishSchedule()
         setupLogout()
         setupBackPress()
+
     }
 
     // =====================================
@@ -82,6 +87,92 @@ class AdminDashboardActivity : AppCompatActivity() {
             )
 
             startActivity(intent)
+        }
+
+        binding.btnTestSchedule.setOnClickListener {
+            startActivity(
+                Intent(this, WorkScheduleManagementActivity::class.java)
+            )
+        }
+    }
+
+    // =====================================
+    // TEST SAVE SCHEDULE
+    // =====================================
+
+//    private fun setupTestSchedule() {
+//        binding.btnTestSchedule.setOnClickListener {
+//            binding.btnTestSchedule.isEnabled = false
+//            binding.tvTestScheduleTitle.text = "Menyimpan jadwal..."
+//
+//            lifecycleScope.launch {
+//                try {
+//                    val result = authRepository.testSaveSchedule()
+//
+//                    Toast.makeText(
+//                        this@AdminDashboardActivity,
+//                        "Berhasil menyimpan jadwal: $result",
+//                        Toast.LENGTH_LONG
+//                    ).show()
+//
+//                } catch (e: Exception) {
+//                    Log.e("SCHEDULE_TEST", "Gagal menyimpan jadwal", e)
+//
+//                    Toast.makeText(
+//                        this@AdminDashboardActivity,
+//                        "Gagal menyimpan jadwal. Cek Logcat!",
+//                        Toast.LENGTH_LONG
+//                    ).show()
+//                } finally {
+//                    binding.btnTestSchedule.isEnabled = true
+//                    binding.tvTestScheduleTitle.text = "Tes Simpan Jadwal"
+//                }
+//            }
+//        }
+//    }
+
+    private fun setupPublishSchedule() {
+        binding.btnPublishSchedule.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Publikasikan Jadwal")
+                .setMessage(
+                    "Yakin ingin mempublikasikan jadwal minggu 7–13 Desember 2026?"
+                )
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Publikasikan") { _, _ ->
+
+                    binding.btnPublishSchedule.isEnabled = false
+                    binding.tvPublishScheduleTitle.text = "Memublikasikan..."
+
+                    lifecycleScope.launch {
+                        try {
+                            val result = authRepository.publishScheduleWeek(
+                                "2026-12-07"
+                            )
+
+                            Toast.makeText(
+                                this@AdminDashboardActivity,
+                                "Publikasi berhasil: $result",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                        } catch (e: Exception) {
+                            Log.e("SCHEDULE_PUBLISH", "Gagal publikasi", e)
+
+                            Toast.makeText(
+                                this@AdminDashboardActivity,
+                                "Publikasi gagal. Cek Logcat!",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                        } finally {
+                            binding.btnPublishSchedule.isEnabled = true
+                            binding.tvPublishScheduleTitle.text =
+                                "Publikasikan Jadwal"
+                        }
+                    }
+                }
+                .show()
         }
     }
 

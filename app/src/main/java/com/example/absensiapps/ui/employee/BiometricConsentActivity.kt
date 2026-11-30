@@ -84,7 +84,7 @@ class BiometricConsentActivity : AppCompatActivity() {
 
                 val intent = Intent(
                     this@BiometricConsentActivity,
-                    FaceDetectionActivity::class.java
+                    FaceEnrollmentActivity::class.java
                 )
 
                 startActivity(intent)

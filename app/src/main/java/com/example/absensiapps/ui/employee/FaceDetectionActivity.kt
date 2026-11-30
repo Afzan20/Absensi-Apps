@@ -39,7 +39,21 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-import kotlin.math.sqrt
+import android.view.View
+import androidx.lifecycle.lifecycleScope
+import com.example.absensiapps.data.remote.SupabaseClientProvider
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 
 class FaceDetectionActivity : AppCompatActivity() {
@@ -90,11 +104,10 @@ class FaceDetectionActivity : AppCompatActivity() {
     // 2 = ambil wajah kedua
     private val captureRequest = AtomicInteger(0)
 
-    // Embedding sementara di memori
-    private var firstEmbedding: FloatArray? = null
-    private var secondEmbedding: FloatArray? = null
-
     private var lastAnalysisAtMs = 0L
+
+    @Volatile
+    private var preserveVerificationStatus = false
 
 
     // =====================================
@@ -252,42 +265,15 @@ class FaceDetectionActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.btnClose.setOnClickListener {
-            finish()
-        }
+//        binding.btnClose.setOnClickListener {
+//            finish()
+//        }
 
         binding.btnCaptureFirst.setOnClickListener {
 
-            if (firstEmbedding != null) {
-                updateFaceStatus(
-                    "Wajah pertama sudah tersimpan.",
-                    Color.rgb(49, 169, 104)
-                )
-                return@setOnClickListener
-            }
+            preserveVerificationStatus = false
 
             requestFaceCapture(1)
-        }
-
-        binding.btnCaptureSecond.setOnClickListener {
-
-            if (firstEmbedding == null) {
-                updateFaceStatus(
-                    "Ambil wajah pertama terlebih dahulu.",
-                    Color.RED
-                )
-                return@setOnClickListener
-            }
-
-            if (secondEmbedding != null) {
-                updateFaceStatus(
-                    "Kedua embedding sudah tersedia.",
-                    Color.rgb(49, 169, 104)
-                )
-                return@setOnClickListener
-            }
-
-            requestFaceCapture(2)
         }
     }
 
@@ -655,29 +641,34 @@ class FaceDetectionActivity : AppCompatActivity() {
 
                     binding.faceLandmarkOverlay.clear()
 
-                    updateFaceStatus(
-                        "Wajah belum terdeteksi",
-                        Color.rgb(217, 155, 41)
-                    )
+                    if (!preserveVerificationStatus) {
+                        updateFaceStatus(
+                            "Wajah belum terdeteksi",
+                            Color.rgb(217, 155, 41)
+                        )
+                    }
                 }
 
                 faces.size > 1 -> {
 
                     binding.faceLandmarkOverlay.clear()
 
-                    updateFaceStatus(
-                        "${faces.size} wajah terdeteksi. " +
-                                "Pastikan hanya satu orang.",
-                        Color.RED
-                    )
+                    if (!preserveVerificationStatus) {
+                        updateFaceStatus(
+                            "${faces.size} wajah terdeteksi. Pastikan hanya satu orang.",
+                            Color.RED
+                        )
+                    }
                 }
 
-
                 else -> {
-                    updateFaceStatus(
-                        "Satu wajah terdeteksi",
-                        Color.rgb(49, 169, 104)
-                    )
+
+                    if (!preserveVerificationStatus) {
+                        updateFaceStatus(
+                            "Satu wajah terdeteksi",
+                            Color.rgb(49, 169, 104)
+                        )
+                    }
 
                     val face = faces.first()
 
@@ -688,14 +679,18 @@ class FaceDetectionActivity : AppCompatActivity() {
                         face.boundingBox.width() < minimumFaceSize ||
                         face.boundingBox.height() < minimumFaceSize
                     ) {
+
                         binding.faceLandmarkOverlay.clear()
 
-                        updateFaceStatus(
-                            "Dekatkan wajah ke kamera",
-                            Color.rgb(217, 155, 41)
-                        )
+                        if (!preserveVerificationStatus) {
+                            updateFaceStatus(
+                                "Dekatkan wajah ke kamera",
+                                Color.rgb(217, 155, 41)
+                            )
+                        }
+
                     } else {
-                        // Landmark diperbarui setiap frame.
+
                         extractFaceLandmarks(
                             face,
                             uprightBitmap
@@ -875,50 +870,15 @@ class FaceDetectionActivity : AppCompatActivity() {
                         return@runOnUiThread
                     }
 
-                    if (requestedSlot == 1) {
+                    binding.tvInstruction.text =
+                        "Wajah berhasil ditangkap. Memverifikasi identitas..."
 
-                        firstEmbedding = embedding.copyOf()
+                    updateFaceStatus(
+                        "Embedding berhasil dibuat. Mengirim ke server...",
+                        Color.rgb(217, 155, 41)
+                    )
 
-                        binding.btnCaptureFirst.isEnabled = false
-
-                        binding.btnCaptureFirst.text =
-                            "Wajah 1 Tersimpan"
-
-                        binding.btnCaptureFirst.backgroundTintList =
-                            android.content.res.ColorStateList.valueOf(
-                                Color.rgb(130, 144, 135)
-                            )
-
-                        binding.btnCaptureSecond.isEnabled = true
-
-                        binding.btnCaptureSecond.backgroundTintList =
-                            android.content.res.ColorStateList.valueOf(
-                                Color.rgb(49, 169, 104)
-                            )
-
-                        binding.tvInstruction.text =
-                            "Wajah pertama tersimpan. Ambil wajah kedua."
-
-                        updateFaceStatus(
-                            "Embedding pertama berhasil disimpan.\n" +
-                                    "Dimensi: ${embedding.size}",
-                            Color.rgb(49, 169, 104)
-                        )
-
-                    } else {
-
-                        secondEmbedding = embedding.copyOf()
-
-                        binding.btnCaptureSecond.isEnabled = false
-
-                        binding.btnCaptureSecond.text =
-                            "Wajah 2 Tersimpan"
-
-                        binding.tvInstruction.text =
-                            "Kedua wajah berhasil diambil."
-
-                        compareCapturedFaces()
-                    }
+                    verifyFaceWithServer(embedding)
                 }
 
             } catch (e: Exception) {
@@ -969,105 +929,170 @@ class FaceDetectionActivity : AppCompatActivity() {
         }
     }
 
-    private fun compareCapturedFaces() {
 
-        val first = firstEmbedding
-        val second = secondEmbedding
+    private fun verifyFaceWithServer(embedding: FloatArray) {
 
-        if (first == null || second == null) {
-
-            updateFaceStatus(
-                "Embedding belum lengkap.",
-                Color.RED
-            )
-
+        if (embedding.size != 128) {
+            updateFaceStatus("Embedding tidak valid.", Color.RED)
             return
         }
 
-        if (first.size != second.size) {
+        preserveVerificationStatus = true
 
-            updateFaceStatus(
-                "Dimensi embedding tidak sama.",
-                Color.RED
-            )
+        binding.btnCaptureFirst.isEnabled = false
 
-            return
-        }
-
-        // Cosine similarity dari dua embedding.
-        var dotProduct = 0.0
-        var firstNorm = 0.0
-        var secondNorm = 0.0
-
-        for (i in first.indices) {
-
-            dotProduct += first[i].toDouble() *
-                    second[i].toDouble()
-
-            firstNorm += first[i].toDouble() *
-                    first[i].toDouble()
-
-            secondNorm += second[i].toDouble() *
-                    second[i].toDouble()
-        }
-
-        val denominator = sqrt(firstNorm * secondNorm)
-
-        if (denominator <= 0.0) {
-
-            updateFaceStatus(
-                "Embedding tidak valid.",
-                Color.RED
-            )
-
-            return
-        }
-
-        val similarity = dotProduct / denominator
-
-        Log.d(
-            "FACE_TEST",
-            "================================"
-        )
-
-        Log.d(
-            "FACE_TEST",
-            "FIRST EMBEDDING: ${first.size}"
-        )
-
-        Log.d(
-            "FACE_TEST",
-            "SECOND EMBEDDING: ${second.size}"
-        )
-
-        Log.d(
-            "FACE_TEST",
-            "COSINE SIMILARITY: $similarity"
-        )
-
-        Log.d(
-            "FACE_TEST",
-            "================================"
-        )
-
-        val result = String.format(
-            Locale.US,
-            "PERBANDINGAN BERHASIL\n\n" +
-                    "Embedding 1: %d dimensi\n" +
-                    "Embedding 2: %d dimensi\n\n" +
-                    "Cosine Similarity: %.4f\n\n" +
-                    "Skor berhasil dihitung.\n" +
-                    "Threshold pengenalan belum dikalibrasi.",
-            first.size,
-            second.size,
-            similarity
-        )
+        binding.tvInstruction.text = "Sedang memverifikasi identitas..."
 
         updateFaceStatus(
-            result,
-            Color.rgb(49, 169, 104)
+            "MENGANALISIS WAJAH\n\n" +
+                    "1. Wajah berhasil ditangkap\n" +
+                    "2. Embedding: 128 dimensi\n" +
+                    "3. Mengirim data ke server...\n\n" +
+                    "Mohon tunggu.",
+            Color.rgb(217, 155, 41)
         )
+
+        lifecycleScope.launch {
+
+            try {
+
+                val result = withContext(Dispatchers.IO) {
+
+                    val response =
+                        SupabaseClientProvider.client.functions.invoke(
+                            function = "verify-face",
+                            body = buildJsonObject {
+                                put(
+                                    "embedding",
+                                    JsonArray(
+                                        embedding.map {
+                                            JsonPrimitive(it.toDouble())
+                                        }
+                                    )
+                                )
+                            }
+                        )
+
+                    val responseText = response.bodyAsText()
+
+                    Json.parseToJsonElement(responseText).jsonObject
+                }
+
+                val success = result["success"]
+                    ?.jsonPrimitive?.content
+                    ?.equals("true", ignoreCase = true) ?: false
+
+                val verified = result["verified"]
+                    ?.jsonPrimitive?.content
+                    ?.equals("true", ignoreCase = true) ?: false
+
+                val similarity = result["similarity"]
+                    ?.jsonPrimitive?.content?.toDoubleOrNull()
+
+                val threshold = result["threshold"]
+                    ?.jsonPrimitive?.content?.toDoubleOrNull()
+
+                val message = result["message"]
+                    ?.jsonPrimitive?.content
+                    ?: "Tidak ada pesan dari server."
+
+                if (!success) {
+                    binding.tvInstruction.text = "Verifikasi tidak berhasil."
+
+                    updateFaceStatus(
+                        "PROSES VERIFIKASI GAGAL\n\n$message",
+                        Color.RED
+                    )
+                    return@launch
+                }
+
+                if (similarity == null) {
+                    updateFaceStatus(
+                        "Server tidak mengirim nilai similarity.",
+                        Color.RED
+                    )
+                    return@launch
+                }
+
+                val scoreText = String.format(
+                    Locale.US, "%.4f", similarity
+                )
+
+                val thresholdText = threshold?.let {
+                    String.format(Locale.US, "%.4f", it)
+                } ?: "Tidak tersedia"
+
+                val scoreBar = similarity
+                    .coerceIn(0.0, 1.0)
+                    .let { (it * 20).toInt() }
+
+                val progressBar =
+                    "█".repeat(scoreBar) +
+                            "░".repeat(20 - scoreBar)
+
+                val difference = threshold?.let {
+                    similarity - it
+                }
+
+                val differenceText = difference?.let {
+                    String.format(Locale.US, "%+.4f", it)
+                } ?: "Tidak tersedia"
+
+                val status = if (verified) {
+                    "IDENTITAS COCOK"
+                } else {
+                    "IDENTITAS TIDAK COCOK"
+                }
+
+                val color = if (verified) {
+                    Color.rgb(49, 169, 104)
+                } else {
+                    Color.RED
+                }
+
+                val detail =
+                    "COSINE SIMILARITY\n" +
+                            "$scoreText\n\n" +
+                            "STATUS SERVER\n" +
+                            if (verified) "VERIFIED" else "NOT VERIFIED"
+                binding.tvInstruction.text = if (verified) {
+                    "Wajah berhasil diverifikasi!"
+                } else {
+                    "Wajah belum cocok. Silakan coba kembali."
+                }
+
+                updateFaceStatus(detail, color)
+
+                Log.d(
+                    "FACE_VERIFY",
+                    "Similarity: $similarity | Threshold: $threshold | Verified: $verified"
+                )
+
+            } catch (e: Exception) {
+
+                Log.e(
+                    "FACE_VERIFY",
+                    "Gagal melakukan verifikasi",
+                    e
+                )
+
+                binding.tvInstruction.text =
+                    "Terjadi kesalahan saat verifikasi."
+
+                updateFaceStatus(
+                    "VERIFIKASI ERROR\n\n${e.localizedMessage}",
+                    Color.RED
+                )
+
+            } finally {
+
+                if (!activityDestroyed && !isFinishing && !isDestroyed) {
+                    binding.btnCaptureFirst.isEnabled = true
+                }
+            }
+        }
     }
+
 
     // =====================================
     // UPDATE FACE STATUS

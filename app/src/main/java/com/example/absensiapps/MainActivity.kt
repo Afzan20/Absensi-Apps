@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import android.util.Log
 import com.example.absensiapps.databinding.ActivityMainBinding
 import com.example.absensiapps.data.repository.AuthRepository
 import com.example.absensiapps.ui.admin.AdminDashboardActivity
@@ -94,6 +95,10 @@ class MainActivity : AppCompatActivity() {
                     password
                 )
 
+                Log.d("LOGIN_FLOW", "Login berhasil")
+                Log.d("LOGIN_FLOW", "Role dari database: '${profile.role}'")
+                Log.d("LOGIN_FLOW", "Nama pengguna: ${profile.fullName}")
+
                 // Menentukan halaman berdasarkan role
                 val destination = when (profile.role) {
 
@@ -115,11 +120,15 @@ class MainActivity : AppCompatActivity() {
                     profile.fullName
                 )
 
+                Log.d("LOGIN_FLOW", "Membuka dashboard: ${destination.name}")
+
                 startActivity(intent)
 
                 finish()
 
             } catch (e: Exception) {
+
+                Log.e("LOGIN_FLOW", "Login atau navigasi gagal", e)
 
                 Toast.makeText(
                     this@MainActivity,

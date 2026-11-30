@@ -263,14 +263,13 @@
             android:orientation="horizontal"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="#E5F5EB"
                 android:gravity="center"
-                android:text="♙"
-                android:textColor="#31A968"
-                android:textSize="25sp"/>
+                android:src="@drawable/ic_data_pegawai"
+                android:backgroundTint="#2F31A968"/>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -297,12 +296,10 @@
 
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="#31A968"
-                android:textSize="26sp"/>
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_arrow_right" />
 
         </LinearLayout>
 
@@ -317,14 +314,13 @@
             android:orientation="horizontal"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="#E5F5EB"
                 android:gravity="center"
-                android:text="▤"
-                android:textColor="#31A968"
-                android:textSize="25sp"/>
+                android:src="@drawable/ic_kehadiran"
+                android:backgroundTint="#2F31A968"/>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -351,12 +347,116 @@
 
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_arrow_right" />
+
+        </LinearLayout>
+
+        <!-- TEST SCHEDULE MENU -->
+        <LinearLayout
+            android:id="@+id/btnTestSchedule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_login_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="#E5F5EB"
+                android:gravity="center"
+                android:src="@drawable/ic_simpan_jadwal"
+                android:backgroundTint="#2F31A968"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="#31A968"
-                android:textSize="26sp"/>
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTestScheduleTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Manajemen Jadwal Kerja"
+                    android:textColor="#24553A"
+                    android:textSize="14sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="Pengujian penyimpanan jadwal mingguan"
+                    android:textColor="#89968E"
+                    android:textSize="11sp"/>
+
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_arrow_right" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnPublishSchedule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_login_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="#E5F5EB"
+                android:gravity="center"
+                android:src="@drawable/ic_publish"
+                android:backgroundTint="#2F31A968"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvPublishScheduleTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Publikasikan Jadwal"
+                    android:textColor="#24553A"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Terbitkan jadwal mingguan untuk pegawai"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_arrow_right" />
 
         </LinearLayout>
 
@@ -371,14 +471,13 @@
             android:orientation="horizontal"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                android:background="#FFF3D8"
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="#E5F5EB"
                 android:gravity="center"
-                android:text="▧"
-                android:textColor="#D99B29"
-                android:textSize="25sp"/>
+                android:src="@drawable/ic_izin"
+                android:backgroundTint="#2F31A968"/>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -405,12 +504,10 @@
 
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="#31A968"
-                android:textSize="26sp"/>
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_arrow_right" />
 
         </LinearLayout>
 
@@ -425,14 +522,13 @@
             android:orientation="horizontal"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="#E5F5EB"
                 android:gravity="center"
-                android:text="▥"
-                android:textColor="#31A968"
-                android:textSize="25sp"/>
+                android:src="@drawable/ic_laporan"
+                android:backgroundTint="#2F31A968"/>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -459,12 +555,10 @@
 
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="#31A968"
-                android:textSize="26sp"/>
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_arrow_right" />
 
         </LinearLayout>
 

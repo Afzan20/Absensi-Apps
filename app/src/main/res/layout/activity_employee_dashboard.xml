@@ -182,11 +182,29 @@
             </LinearLayout>
 
             <!-- ATTENDANCE BUTTON -->
+
+            <!-- FACE ENROLLMENT BUTTON -->
+            <TextView
+                android:id="@+id/btnRegisterFace"
+                android:layout_width="match_parent"
+                android:layout_height="55dp"
+                android:layout_marginTop="23dp"
+                android:background="#E5F5EB"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:text="◎  Daftarkan Wajah"
+                android:textColor="#24553A"
+                android:textSize="15sp"
+                android:textStyle="bold"/>
+
+            <!-- ATTENDANCE BUTTON -->
             <TextView
                 android:id="@+id/btnStartAttendance"
                 android:layout_width="match_parent"
                 android:layout_height="55dp"
-                android:layout_marginTop="23dp"
+                android:layout_marginTop="12dp"
                 android:background="@drawable/bg_primary_button"
                 android:clickable="true"
                 android:focusable="true"
@@ -196,6 +214,7 @@
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold"/>
+
 
         </LinearLayout>
 

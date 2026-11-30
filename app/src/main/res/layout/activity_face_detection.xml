@@ -139,12 +139,13 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCaptureFirst"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="6dp"
-            android:text="Ambil Wajah 1"
-            android:textSize="12sp"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:text="Absen"
+            android:textSize="15sp"
             android:textAllCaps="false"
             android:textStyle="bold"
             android:enabled="true"
@@ -152,37 +153,6 @@
             app:backgroundTint="#31A968"
             android:textColor="#FFFFFF"/>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCaptureSecond"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:layout_marginStart="6dp"
-            android:text="Ambil Wajah 2"
-            android:textSize="12sp"
-            android:textAllCaps="false"
-            android:textStyle="bold"
-            android:enabled="false"
-            app:cornerRadius="12dp"
-            app:backgroundTint="#829087"
-            android:textColor="#FFFFFF"/>
-
     </LinearLayout>
-
-    <!-- CLOSE BUTTON -->
-    <TextView
-        android:id="@+id/btnClose"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="4dp"
-        android:background="@drawable/bg_status_danger"
-        android:gravity="center"
-        android:text="Tutup Kamera"
-        android:textColor="#BE4141"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:clickable="true"
-        android:focusable="true"/>
 
 </LinearLayout>
