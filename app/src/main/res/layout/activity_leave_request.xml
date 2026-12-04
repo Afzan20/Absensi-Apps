@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F6FAF7"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/btnBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="← Kembali"
+            android:textColor="#247A4B"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:padding="8dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pengajuan Izin"
+            android:textColor="#173D2A"
+            android:textSize="25sp"
+            android:textStyle="bold"
+            android:layout_marginTop="16dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Isi formulir berikut untuk mengajukan izin atau cuti."
+            android:textColor="#777777"
+            android:textSize="14sp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="20dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:background="@drawable/bg_login_card">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Jenis Pengajuan"
+                android:textColor="#173D2A"
+                android:textStyle="bold"
+                android:textSize="14sp"/>
+
+            <Spinner
+                android:id="@+id/spinnerLeaveType"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#247A4B"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tanggal Mulai"
+                android:textColor="#173D2A"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:layout_marginTop="20dp"/>
+
+            <Button
+                android:id="@+id/btnStartDate"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Pilih Tanggal Mulai"
+                android:textAllCaps="false"
+                android:backgroundTint="#E8F3EC"
+                android:textColor="#247A4B"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tanggal Selesai"
+                android:textColor="#173D2A"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:layout_marginTop="16dp"/>
+
+            <Button
+                android:id="@+id/btnEndDate"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Pilih Tanggal Selesai"
+                android:textAllCaps="false"
+                android:backgroundTint="#E8F3EC"
+                android:textColor="#247A4B"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Alasan Pengajuan"
+                android:textColor="#173D2A"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:layout_marginTop="20dp"/>
+
+            <EditText
+                android:id="@+id/etLeaveReason"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:gravity="top|start"
+                android:hint="Jelaskan alasan pengajuan..."
+                android:inputType="textMultiLine"
+                android:padding="12dp"
+                android:textSize="14sp"
+                android:background="@drawable/bg_login_card"/>
+
+            <LinearLayout
+                android:id="@+id/layoutAttachment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:layout_marginTop="20dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Surat Keterangan Sakit"
+                    android:textColor="#173D2A"
+                    android:textStyle="bold"
+                    android:textSize="14sp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Wajib mengunggah foto surat keterangan sakit (JPG/PNG, maksimal 5 MB)."
+                    android:textColor="#777777"
+                    android:textSize="12sp"
+                    android:layout_marginTop="5dp"/>
+
+                <Button
+                    android:id="@+id/btnChooseAttachment"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="Pilih Foto Surat"
+                    android:textAllCaps="false"
+                    android:backgroundTint="#E8F3EC"
+                    android:textColor="#247A4B"
+                    android:layout_marginTop="10dp"/>
+
+                <TextView
+                    android:id="@+id/tvSelectedFile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Belum ada file dipilih"
+                    android:textColor="#777777"
+                    android:textSize="12sp"
+                    android:layout_marginTop="8dp"/>
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnSubmitLeave"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="Kirim Pengajuan"
+                android:textAllCaps="false"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#247A4B"
+                android:layout_marginTop="28dp"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

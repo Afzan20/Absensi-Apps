@@ -3,14 +3,14 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.CAMERA_FRONT" />
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-feature
         android:name="android.hardware.camera.front"
         android:required="false" />
-~
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -20,6 +20,18 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AbsensiApps">
+        <activity
+            android:name=".ui.employee.EmployeeProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.employee.LeaveHistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.employee.LeaveRequestActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.employee.AttendanceHistoryActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.admin.WorkScheduleManagementActivity"
             android:exported="false" />

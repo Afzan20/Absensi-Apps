@@ -2,14 +2,19 @@ package com.example.absensiapps.ui.employee
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import android.os.Handler
+import android.os.Looper
 
 import com.example.absensiapps.MainActivity
+import com.example.absensiapps.R
 import com.example.absensiapps.data.remote.SupabaseClientProvider
 import com.example.absensiapps.data.repository.AuthRepository
 import com.example.absensiapps.databinding.ActivityEmployeeDashboardBinding
@@ -24,16 +29,39 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.contentOrNull
 
 import java.text.SimpleDateFormat
-import android.util.Log
 import java.util.Date
 import java.util.Locale
+import java.time.ZonedDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 class EmployeeDashboardActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEmployeeDashboardBinding
     private val authRepository = AuthRepository()
+
+    private var hasCheckedIn = false
+    private var hasCheckedOut = false
+
+    private val clockHandler = Handler(Looper.getMainLooper())
+
+    private val clockRunnable = object : Runnable {
+        override fun run() {
+            val currentTime = ZonedDateTime.now(
+                ZoneId.of("Asia/Jakarta")
+            ).format(
+                DateTimeFormatter.ofPattern("HH:mm:ss")
+            )
+
+            binding.tvMainClockIn.text = currentTime
+
+            clockHandler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,7 +79,60 @@ class EmployeeDashboardActivity : AppCompatActivity() {
         setupBackPress()
         setupFaceEnrollment()
         setupAttendance()
-        testAttendanceStatus()
+        setupHistory()
+        setupLeaveRequest()
+        setupBottomNavigation()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        clockHandler.post(clockRunnable)
+        loadAttendanceStatus()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        clockHandler.removeCallbacks(clockRunnable)
+    }
+
+    private fun setupBottomNavigation() {
+
+        // Beranda: tetap di halaman dashboard
+        binding.root.findViewById<View>(R.id.navHome)
+            .setOnClickListener {
+                // Tidak perlu pindah halaman
+            }
+
+        // Riwayat absensi
+        binding.root.findViewById<View>(R.id.navHistory)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, AttendanceHistoryActivity::class.java)
+                )
+            }
+
+        // Tombol Absensi di tengah
+        binding.root.findViewById<View>(R.id.navAttendance)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, FaceDetectionActivity::class.java)
+                )
+            }
+
+        // Pengajuan izin
+        binding.root.findViewById<View>(R.id.navLeave)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, LeaveHistoryActivity::class.java)
+                )
+            }
+
+        binding.root.findViewById<View>(R.id.navProfile)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, EmployeeProfileActivity::class.java)
+                )
+            }
     }
 
     // =====================================
@@ -156,41 +237,10 @@ class EmployeeDashboardActivity : AppCompatActivity() {
         }
     }
 
-
-//    private fun testAttendanceStatus() {
-//        lifecycleScope.launch {
-//            try {
-//                val response = SupabaseClientProvider.client.functions.invoke(
-//                    function = "get-attendance-status",
-//                    body = buildJsonObject {}
-//                )
-//
-//                val responseText = response.bodyAsText()
-//
-//                Log.d("ATTENDANCE_STATUS", responseText)
-//
-//            } catch (e: Exception) {
-//                Log.e(
-//                    "ATTENDANCE_STATUS",
-//                    "Gagal mengambil status absensi",
-//                    e
-//                )
-//            }
-//        }
-//    }
-
-    private fun testAttendanceStatus() {
-        Toast.makeText(
-            this,
-            "Dashboard memanggil status absensi...",
-            Toast.LENGTH_SHORT
-        ).show()
-
-        Log.d("ATTENDANCE_STATUS", "Mulai memanggil function")
-
+    private fun loadAttendanceStatus() {
         lifecycleScope.launch {
             try {
-                val response = kotlinx.coroutines.withTimeout(15_000) {
+                val response = withTimeout(15_000) {
                     SupabaseClientProvider.client.functions.invoke(
                         function = "get-attendance-status",
                         body = buildJsonObject {}
@@ -198,24 +248,99 @@ class EmployeeDashboardActivity : AppCompatActivity() {
                 }
 
                 val responseText = response.bodyAsText()
+                val result = Json.parseToJsonElement(responseText).jsonObject
 
-                Log.d("ATTENDANCE_STATUS", "Response: $responseText")
+                val success = result["success"]
+                    ?.jsonPrimitive?.booleanOrNull ?: false
 
-                Toast.makeText(
-                    this@EmployeeDashboardActivity,
-                    "Respons diterima. Cek Logcat.",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (!success) {
+                    val message = result["message"]
+                        ?.jsonPrimitive?.contentOrNull
+                        ?: "Gagal mengambil status absensi."
+
+                    Toast.makeText(
+                        this@EmployeeDashboardActivity,
+                        message,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                hasCheckedIn = result["has_checked_in"]
+                    ?.jsonPrimitive?.booleanOrNull ?: false
+
+                hasCheckedOut = result["has_checked_out"]
+                    ?.jsonPrimitive?.booleanOrNull ?: false
+
+                val attendanceStatus = result["attendance_status"]
+                    ?.jsonPrimitive?.contentOrNull
+
+                val checkInAt = result["check_in_at"]
+                    ?.jsonPrimitive?.contentOrNull
+
+                val checkOutAt = result["check_out_at"]
+                    ?.jsonPrimitive?.contentOrNull
+
+                binding.tvClockIn.text = formatAttendanceTime(checkInAt)
+                binding.tvClockOut.text = formatAttendanceTime(checkOutAt)
+
+                when {
+                    !hasCheckedIn -> {
+                        binding.tvAttendanceStatus.text = "Belum Absen"
+                        binding.btnStartAttendance.text = "Mulai Absensi"
+                        binding.btnStartAttendance.isEnabled = true
+                    }
+
+                    hasCheckedIn && !hasCheckedOut -> {
+                        binding.tvAttendanceStatus.text =
+                            if (attendanceStatus == "late") {
+                                "Sudah Absen Masuk - Terlambat"
+                            } else {
+                                "Sudah Absen Masuk"
+                            }
+
+                        binding.btnStartAttendance.text = "Absen Pulang"
+                        binding.btnStartAttendance.isEnabled = true
+                    }
+
+                    else -> {
+                        binding.tvAttendanceStatus.text =
+                            if (attendanceStatus == "late") {
+                                "Absensi Selesai - Terlambat"
+                            } else {
+                                "Absensi Selesai"
+                            }
+
+                        binding.btnStartAttendance.text = "Absensi Selesai"
+                        binding.btnStartAttendance.isEnabled = false
+                    }
+                }
+
+                Log.d("ATTENDANCE_STATUS", responseText)
 
             } catch (e: Exception) {
-                Log.e("ATTENDANCE_STATUS", "Request gagal", e)
+                Log.e("ATTENDANCE_STATUS", "Gagal mengambil status absensi", e)
 
                 Toast.makeText(
                     this@EmployeeDashboardActivity,
-                    "Request gagal: ${e.message}",
+                    "Gagal mengambil status absensi: ${e.message}",
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    private fun formatAttendanceTime(value: String?): String {
+        if (value.isNullOrBlank()) return "--:--"
+
+        return try {
+            java.time.Instant.parse(value)
+                .atZone(java.time.ZoneId.of("Asia/Jakarta"))
+                .format(
+                    java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+                )
+        } catch (e: Exception) {
+            "--:--"
         }
     }
 
@@ -228,6 +353,31 @@ class EmployeeDashboardActivity : AppCompatActivity() {
             checkFaceProfile(isAttendance = true)
         }
     }
+
+    // =====================================
+    // ATTENDANCE HISTORY
+    // =====================================
+
+    private fun setupHistory() {
+        binding.cardHistory.setOnClickListener {
+            startActivity(
+                Intent(
+                    this,
+                    AttendanceHistoryActivity::class.java
+                )
+            )
+        }
+    }
+
+
+    private fun setupLeaveRequest() {
+        binding.cardLeave.setOnClickListener {
+            startActivity(
+                Intent(this, LeaveHistoryActivity::class.java)
+            )
+        }
+    }
+
 
     // =====================================
     // CHECK FACE PROFILE
@@ -301,12 +451,23 @@ class EmployeeDashboardActivity : AppCompatActivity() {
                     }
 
                     isAttendance && registered -> {
-                        startActivity(
-                            Intent(
-                                this@EmployeeDashboardActivity,
-                                FaceDetectionActivity::class.java
+
+                        val attendanceIntent = Intent(
+                            this@EmployeeDashboardActivity,
+                            FaceDetectionActivity::class.java
+                        ).apply {
+
+                            putExtra(
+                                FaceDetectionActivity.EXTRA_ATTENDANCE_MODE,
+                                if (hasCheckedIn && !hasCheckedOut) {
+                                    FaceDetectionActivity.MODE_CHECK_OUT
+                                } else {
+                                    FaceDetectionActivity.MODE_CHECK_IN
+                                }
                             )
-                        )
+                        }
+
+                        startActivity(attendanceIntent)
                     }
 
                     !isAttendance && registered -> {

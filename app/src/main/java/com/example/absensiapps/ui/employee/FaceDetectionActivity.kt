@@ -1,5 +1,8 @@
 package com.example.absensiapps.ui.employee
+import com.example.absensiapps.utils.LocationHelper
+import com.example.absensiapps.utils.AttendanceLocation
 
+import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -89,6 +92,45 @@ class FaceDetectionActivity : AppCompatActivity() {
 
     private var faceEngine: MobileFaceNetEngine? = null
 
+    // =====================================
+    // LOCATION
+    // =====================================
+
+    private lateinit var locationHelper: LocationHelper
+
+    private var pendingEmbedding: FloatArray? = null
+
+    private val locationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { permissions ->
+
+            val granted = permissions.values.any { it }
+
+            if (granted) {
+
+                val embedding = pendingEmbedding
+
+                if (embedding != null) {
+                    getLocationAndSubmitAttendance(embedding)
+                }
+
+            } else {
+
+                pendingEmbedding = null
+
+                binding.tvInstruction.text =
+                    "Izin lokasi diperlukan untuk melakukan absensi."
+
+                updateFaceStatus(
+                    "AKSES LOKASI DITOLAK",
+                    Color.RED
+                )
+
+                binding.btnCaptureFirst.isEnabled = true
+            }
+        }
+
 
     // =====================================
     // FRAME CONTROL
@@ -139,6 +181,20 @@ class FaceDetectionActivity : AppCompatActivity() {
             }
         }
 
+    companion object {
+        const val EXTRA_ATTENDANCE_MODE = "attendance_mode"
+
+        const val MODE_CHECK_IN = "check_in"
+        const val MODE_CHECK_OUT = "check_out"
+    }
+
+    private val attendanceMode: String by lazy {
+        intent.getStringExtra(EXTRA_ATTENDANCE_MODE)
+            ?: MODE_CHECK_IN
+    }
+
+    private val isCheckOut: Boolean
+        get() = attendanceMode == MODE_CHECK_OUT
 
     // =====================================
     // ON CREATE
@@ -160,6 +216,8 @@ class FaceDetectionActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.root.applySystemBarInsets()
+
+        locationHelper = LocationHelper(this)
 
         // Executor khusus analisis kamera
         cameraExecutor = Executors.newSingleThreadExecutor()
@@ -878,7 +936,7 @@ class FaceDetectionActivity : AppCompatActivity() {
                         Color.rgb(217, 155, 41)
                     )
 
-                    verifyFaceWithServer(embedding)
+                    startAttendanceWithLocation(embedding)
                 }
 
             } catch (e: Exception) {
@@ -930,23 +988,173 @@ class FaceDetectionActivity : AppCompatActivity() {
     }
 
 
-    private fun verifyFaceWithServer(embedding: FloatArray) {
+
+    // =====================================
+    // START CHECK-IN
+    // =====================================
+
+    private fun startAttendanceWithLocation(embedding: FloatArray) {
 
         if (embedding.size != 128) {
-            updateFaceStatus("Embedding tidak valid.", Color.RED)
+            updateFaceStatus(
+                "Embedding wajah tidak valid.",
+                Color.RED
+            )
             return
         }
 
-        preserveVerificationStatus = true
+        pendingEmbedding = embedding
 
         binding.btnCaptureFirst.isEnabled = false
 
-        binding.tvInstruction.text = "Sedang memverifikasi identitas..."
+        binding.tvInstruction.text =
+            "Memeriksa izin dan mengambil lokasi..."
 
         updateFaceStatus(
-            "MENGANALISIS WAJAH\n\n" +
+            "PERSIAPAN ABSENSI\n\n" +
                     "1. Wajah berhasil ditangkap\n" +
                     "2. Embedding: 128 dimensi\n" +
+                    "3. Memeriksa lokasi GPS...",
+            Color.rgb(217, 155, 41)
+        )
+
+        val fineGranted =
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+        val coarseGranted =
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+        if (!fineGranted && !coarseGranted) {
+
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+
+            return
+        }
+
+        getLocationAndSubmitAttendance(embedding)
+    }
+
+
+    // =====================================
+    // GET GPS LOCATION
+    // =====================================
+
+    private fun getLocationAndSubmitAttendance(embedding: FloatArray) {
+
+        if (activityDestroyed || isFinishing || isDestroyed) {
+            return
+        }
+
+        binding.tvInstruction.text =
+            "Mengambil koordinat GPS..."
+
+        updateFaceStatus(
+            "MENGAMBIL LOKASI GPS\n\n" +
+                    "Mohon tunggu sampai lokasi berhasil diperoleh.",
+            Color.rgb(217, 155, 41)
+        )
+
+        locationHelper.getCurrentLocation { result ->
+
+            if (activityDestroyed || isFinishing || isDestroyed) {
+                return@getCurrentLocation
+            }
+
+            result.fold(
+
+                onSuccess = { location ->
+
+                    Log.d(
+                        "CHECK_IN",
+                        "Latitude: ${location.latitude}, " +
+                                "Longitude: ${location.longitude}, " +
+                                "Accuracy: ${location.accuracy}"
+                    )
+
+                    if (location.accuracy > 50f) {
+
+                        pendingEmbedding = null
+
+                        binding.tvInstruction.text =
+                            "Akurasi GPS belum mencukupi."
+
+                        updateFaceStatus(
+                            "AKURASI GPS TERLALU RENDAH\n\n" +
+                                    "Akurasi: ${location.accuracy} meter\n" +
+                                    "Maksimal: 50 meter\n\n" +
+                                    "Aktifkan lokasi dengan akurasi tinggi lalu coba kembali.",
+                            Color.RED
+                        )
+
+                        binding.btnCaptureFirst.isEnabled = true
+
+                        return@fold
+                    }
+
+                    submitAttendance(
+                        embedding,
+                        location
+                    )
+                },
+
+                onFailure = { error ->
+
+                    Log.e(
+                        "CHECK_IN",
+                        "Gagal mengambil lokasi GPS",
+                        error
+                    )
+
+                    pendingEmbedding = null
+
+                    binding.tvInstruction.text =
+                        "Gagal mendapatkan lokasi."
+
+                    updateFaceStatus(
+                        "GAGAL MENGAMBIL LOKASI\n\n" +
+                                (error.localizedMessage
+                                    ?: "Periksa GPS perangkat."),
+                        Color.RED
+                    )
+
+                    binding.btnCaptureFirst.isEnabled = true
+                }
+            )
+        }
+    }
+
+
+    // =====================================
+    // SEND CHECK-IN TO SUPABASE
+    // =====================================
+
+        private fun submitAttendance(
+            embedding: FloatArray,
+            location: AttendanceLocation
+        ) {
+
+        if (activityDestroyed || isFinishing || isDestroyed) {
+            return
+        }
+
+        binding.tvInstruction.text =
+            "Memvalidasi wajah dan lokasi..."
+
+        updateFaceStatus(
+            "MEMPROSES ABSENSI\n\n" +
+                    "1. Wajah siap diverifikasi\n" +
+                    "2. GPS berhasil diperoleh\n" +
                     "3. Mengirim data ke server...\n\n" +
                     "Mohon tunggu.",
             Color.rgb(217, 155, 41)
@@ -956,141 +1164,348 @@ class FaceDetectionActivity : AppCompatActivity() {
 
             try {
 
-                val result = withContext(Dispatchers.IO) {
+                val response = withContext(Dispatchers.IO) {
 
-                    val response =
-                        SupabaseClientProvider.client.functions.invoke(
-                            function = "verify-face",
-                            body = buildJsonObject {
-                                put(
-                                    "embedding",
-                                    JsonArray(
-                                        embedding.map {
-                                            JsonPrimitive(it.toDouble())
-                                        }
-                                    )
+                    SupabaseClientProvider.client.functions.invoke(
+                        function = if (isCheckOut) "check-out" else "check-in",
+                        body = buildJsonObject {
+
+                            put(
+                                "embedding",
+                                JsonArray(
+                                    embedding.map {
+                                        JsonPrimitive(it.toDouble())
+                                    }
                                 )
-                            }
-                        )
+                            )
 
-                    val responseText = response.bodyAsText()
+                            put(
+                                "latitude",
+                                JsonPrimitive(location.latitude)
+                            )
 
-                    Json.parseToJsonElement(responseText).jsonObject
+                            put(
+                                "longitude",
+                                JsonPrimitive(location.longitude)
+                            )
+
+                            put(
+                                "accuracy",
+                                JsonPrimitive(location.accuracy.toDouble())
+                            )
+                        }
+                    )
                 }
 
+                val responseText = withContext(Dispatchers.IO) {
+                    response.bodyAsText()
+                }
+
+                Log.d(
+                    "CHECK_IN",
+                    "Server response: $responseText"
+                )
+
+                val result = Json.parseToJsonElement(
+                    responseText
+                ).jsonObject
+
                 val success = result["success"]
-                    ?.jsonPrimitive?.content
-                    ?.equals("true", ignoreCase = true) ?: false
-
-                val verified = result["verified"]
-                    ?.jsonPrimitive?.content
-                    ?.equals("true", ignoreCase = true) ?: false
-
-                val similarity = result["similarity"]
-                    ?.jsonPrimitive?.content?.toDoubleOrNull()
-
-                val threshold = result["threshold"]
-                    ?.jsonPrimitive?.content?.toDoubleOrNull()
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.equals("true", ignoreCase = true)
+                    ?: false
 
                 val message = result["message"]
-                    ?.jsonPrimitive?.content
+                    ?.jsonPrimitive
+                    ?.content
                     ?: "Tidak ada pesan dari server."
 
                 if (!success) {
-                    binding.tvInstruction.text = "Verifikasi tidak berhasil."
+
+                    binding.tvInstruction.text =
+                        "Absensi tidak berhasil."
 
                     updateFaceStatus(
-                        "PROSES VERIFIKASI GAGAL\n\n$message",
+                        "ABSENSI DITOLAK\n\n$message",
                         Color.RED
                     )
+
                     return@launch
                 }
 
-                if (similarity == null) {
-                    updateFaceStatus(
-                        "Server tidak mengirim nilai similarity.",
-                        Color.RED
-                    )
-                    return@launch
-                }
+                // =====================================
+                // READ SERVER RESPONSE
+                // =====================================
 
-                val scoreText = String.format(
-                    Locale.US, "%.4f", similarity
-                )
+                val face = result["face"]?.jsonObject
+
+                val locationResult =
+                    result["location"]?.jsonObject
+
+                val attendance =
+                    result["attendance"]?.jsonObject
+
+                val similarity = face
+                    ?.get("similarity")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.toDoubleOrNull()
+
+                val threshold = face
+                    ?.get("threshold")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.toDoubleOrNull()
+
+                val distance = locationResult
+                    ?.get("distance_m")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.toDoubleOrNull()
+
+                val radius = locationResult
+                    ?.get("radius_m")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.toDoubleOrNull()
+
+                val accuracy = locationResult
+                    ?.get("accuracy_m")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.toDoubleOrNull()
+
+                val attendanceStatus = attendance
+                    ?.get("attendance_status")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?: "present"
+
+                val isLate = result["late"]
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.equals("true", ignoreCase = true)
+                    ?: false
+
+                val isEarly = result["early"]
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.equals("true", ignoreCase = true)
+                    ?: false
+
+                val similarityText = similarity?.let {
+                    String.format(Locale.US, "%.4f", it)
+                } ?: "-"
 
                 val thresholdText = threshold?.let {
                     String.format(Locale.US, "%.4f", it)
-                } ?: "Tidak tersedia"
+                } ?: "-"
 
-                val scoreBar = similarity
-                    .coerceIn(0.0, 1.0)
-                    .let { (it * 20).toInt() }
+                val distanceText = distance?.let {
+                    "${it.toInt()} meter"
+                } ?: "-"
 
-                val progressBar =
-                    "█".repeat(scoreBar) +
-                            "░".repeat(20 - scoreBar)
+                val radiusText = radius?.let {
+                    "${it.toInt()} meter"
+                } ?: "-"
 
-                val difference = threshold?.let {
-                    similarity - it
-                }
+                val accuracyText = accuracy?.let {
+                    String.format(Locale.US, "%.1f meter", it)
+                } ?: "-"
 
-                val differenceText = difference?.let {
-                    String.format(Locale.US, "%+.4f", it)
-                } ?: "Tidak tersedia"
+                // =====================================
+                // READ OVERTIME RESPONSE
+                // =====================================
 
-                val status = if (verified) {
-                    "IDENTITAS COCOK"
+                val overtime = result["overtime"]?.jsonObject
+
+                val overtimeMinutes = overtime
+                    ?.get("minutes")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.toIntOrNull() ?: 0
+
+                val isOvertime = overtime
+                    ?.get("is_overtime")
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.equals("true", ignoreCase = true)
+                    ?: false
+
+                val overtimeText = if (isOvertime) {
+
+                    val hours = overtimeMinutes / 60
+                    val minutes = overtimeMinutes % 60
+
+                    if (hours > 0) {
+                        "$hours jam $minutes menit"
+                    } else {
+                        "$minutes menit"
+                    }
+
                 } else {
-                    "IDENTITAS TIDAK COCOK"
+                    "Tidak ada lembur"
                 }
 
-                val color = if (verified) {
-                    Color.rgb(49, 169, 104)
-                } else {
-                    Color.RED
+                // =====================================
+                // SUCCESS RESULT
+                // =====================================
+
+                val statusText = when {
+                    isLate -> "TERLAMBAT"
+                    isEarly -> "LEBIH AWAL"
+                    else -> "TEPAT WAKTU"
                 }
 
-                val detail =
-                    "COSINE SIMILARITY\n" +
-                            "$scoreText\n\n" +
+                val resultText = if (isCheckOut) {
+
+                    // HASIL ABSENSI PULANG
+
+                    "ABSENSI PULANG BERHASIL\n\n" +
                             "STATUS SERVER\n" +
-                            if (verified) "VERIFIED" else "NOT VERIFIED"
-                binding.tvInstruction.text = if (verified) {
-                    "Wajah berhasil diverifikasi!"
+                            "VERIFIED\n\n" +
+                            "COSINE SIMILARITY\n" +
+                            similarityText +
+                            "\nThreshold: " + thresholdText +
+                            "\n\nLOKASI\n" +
+                            "Jarak: $distanceText" +
+                            "\nRadius: $radiusText" +
+                            "\nAkurasi GPS: $accuracyText" +
+                            "\n\nINFORMASI LEMBUR\n" +
+                            overtimeText
+
                 } else {
-                    "Wajah belum cocok. Silakan coba kembali."
+
+                    // HASIL ABSENSI MASUK
+
+                    "ABSENSI MASUK BERHASIL\n\n" +
+                            "STATUS SERVER\n" +
+                            "VERIFIED\n\n" +
+                            "COSINE SIMILARITY\n" +
+                            similarityText +
+                            "\nThreshold: " + thresholdText +
+                            "\n\nSTATUS KEHADIRAN\n" +
+                            statusText +
+                            "\n\nLOKASI\n" +
+                            "Jarak: $distanceText" +
+                            "\nRadius: $radiusText" +
+                            "\nAkurasi GPS: $accuracyText"
                 }
 
-                updateFaceStatus(detail, color)
+                binding.tvInstruction.text = if (isCheckOut) {
+                    "Absensi pulang berhasil!"
+                } else {
+                    "Absensi masuk berhasil!"
+                }
+
+                binding.tvFaceStatus.text = resultText
+
+                binding.root.postDelayed({
+                    returnToDashboard()
+                }, 2500)
+
+                updateFaceStatus(
+                    resultText,
+                    Color.rgb(49, 169, 104)
+                )
 
                 Log.d(
-                    "FACE_VERIFY",
-                    "Similarity: $similarity | Threshold: $threshold | Verified: $verified"
+                    "CHECK_IN",
+                    if (isCheckOut) {
+                        "Check-out berhasil. Lembur: $overtimeMinutes menit"
+                    } else {
+                        "Check-in berhasil. Status: $attendanceStatus"
+                    }
                 )
+
+                // Tidak perlu mengaktifkan tombol capture lagi
+                // karena absensi masuk sudah berhasil.
 
             } catch (e: Exception) {
 
                 Log.e(
-                    "FACE_VERIFY",
-                    "Gagal melakukan verifikasi",
+                    "CHECK_IN",
+                    "Gagal mengirim absensi",
                     e
                 )
 
-                binding.tvInstruction.text =
-                    "Terjadi kesalahan saat verifikasi."
+                val errorText = e.message.orEmpty()
 
-                updateFaceStatus(
-                    "VERIFIKASI ERROR\n\n${e.localizedMessage}",
-                    Color.RED
-                )
+                // Ambil pesan asli dari server Supabase
+                val serverMessage = Regex(
+                    "\"message\"\\s*:\\s*\"([^\"]*)\""
+                ).find(errorText)
+                    ?.groupValues
+                    ?.get(1)
+                    ?: "Gagal menghubungi server. Silakan coba kembali."
+
+                val lowerMessage = serverMessage.lowercase(Locale.ROOT)
+
+                // Hanya kegagalan verifikasi wajah yang ditampilkan merah
+                val isFaceMismatch =
+                    lowerMessage.contains("wajah tidak cocok") ||
+                            lowerMessage.contains("wajah tidak sesuai") ||
+                            lowerMessage.contains("face mismatch") ||
+                            lowerMessage.contains("similarity di bawah")
+
+                if (isFaceMismatch) {
+
+                    binding.tvInstruction.text =
+                        "Verifikasi identitas gagal."
+
+                    updateFaceStatus(
+                        "VERIFIKASI WAJAH GAGAL\n\n$serverMessage",
+                        Color.RED
+                    )
+
+                } else {
+
+                    // Kesalahan jadwal, GPS, dan validasi lainnya
+                    // ditampilkan sebagai peringatan biasa.
+
+                    showAttendanceWarning(
+                        "PERINGATAN ABSENSI\n\n$serverMessage"
+                    )
+                }
+
+                binding.btnCaptureFirst.isEnabled = true
 
             } finally {
 
-                if (!activityDestroyed && !isFinishing && !isDestroyed) {
-                    binding.btnCaptureFirst.isEnabled = true
-                }
+                pendingEmbedding = null
             }
         }
+    }
+
+    private fun returnToDashboard() {
+        if (isFinishing || isDestroyed) return
+
+        val intent = Intent(
+            this,
+            EmployeeDashboardActivity::class.java
+        )
+
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+
+        startActivity(intent)
+        finish()
+    }
+
+    // =====================================
+    // ATTENDANCE WARNING
+    // =====================================
+
+    private fun showAttendanceWarning(message: String) {
+
+        if (activityDestroyed) return
+
+        binding.tvInstruction.text = message
+
+        binding.tvInstruction.setTextColor(
+            Color.rgb(183, 121, 31)
+        )
     }
 
 
